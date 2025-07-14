@@ -1,0 +1,3 @@
+--extra-index-url https://google-coral.github.io/py-repo/
+numpy==1.26.4
+tflite-runtime==2.5.0.post1
