@@ -2,7 +2,7 @@ from __future__ import annotations
 import concurrent.futures
 import os
 import traceback
-from typing import Any, Dict, List, Tuple
+from typing import Any, List
 
 import numpy as np
 import scrypted_sdk
@@ -126,7 +126,7 @@ class YAMNetPlugin(
 
     def get_audio_tf(self):
         if not hasattr(self, "_audio_tf"):
-            self._audio_tf = YAMNetAudioTf()
+            self._audio_tf = YAMNetAudioTf(self.interpreter)
         return self._audio_tf
 
     async def run_detection_audio(
@@ -231,64 +231,6 @@ class YAMNetPlugin(
             traceback.print_exc()
             return {"detections": [], "inputDimensions": (self.sample_rate, 0)}
 
-    # RIMOSSA preprocess_audio: ora l'audio viene passato direttamente
-
-    def run_inference(
-        self, audio_data: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """
-        Run YAMNet inference on preprocessed audio data
-        Returns: (scores, embeddings, spectrogram)
-        """
-        if not tf_available or self.interpreter is None:
-            raise RuntimeError("TensorFlow Lite interpreter not available")
-
-        try:
-            self.debug(f"🔍 Debug: run_inference - input shape = {audio_data.shape}")
-            self.debug(
-                f"🔍 Debug: run_inference - output_details count = {len(self.output_details)}"
-            )
-
-            self.interpreter.set_tensor(self.input_details[0]["index"], audio_data)
-            self.interpreter.invoke()
-
-            if len(self.output_details) >= 3:
-                scores = self.interpreter.get_tensor(self.output_details[0]["index"])
-                embeddings = self.interpreter.get_tensor(
-                    self.output_details[1]["index"]
-                )
-                spectrogram = self.interpreter.get_tensor(
-                    self.output_details[2]["index"]
-                )
-            elif len(self.output_details) == 2:
-                scores = self.interpreter.get_tensor(self.output_details[0]["index"])
-                embeddings = self.interpreter.get_tensor(
-                    self.output_details[1]["index"]
-                )
-                spectrogram = np.zeros((1, 1))
-            elif len(self.output_details) == 1:
-                scores = self.interpreter.get_tensor(self.output_details[0]["index"])
-                embeddings = np.zeros((1, 1))
-                spectrogram = np.zeros((1, 1))
-            else:
-                raise ValueError(
-                    f"Unexpected number of outputs: {len(self.output_details)}"
-                )
-
-            self.debug(f"🔍 Debug: run_inference - scores shape = {scores.shape}")
-            self.debug(
-                f"🔍 Debug: run_inference - embeddings shape = {embeddings.shape}"
-            )
-            self.debug(
-                f"🔍 Debug: run_inference - spectrogram shape = {spectrogram.shape}"
-            )
-
-            return scores, embeddings, spectrogram
-        except Exception as e:
-            print(f"Error running inference: {e}")
-            traceback.print_exc()
-            raise
-
     async def getSettings(self) -> List[Setting]:
         """Get plugin settings"""
         return [
@@ -329,30 +271,15 @@ class YAMNetPlugin(
         # For now, just return self as we don't have sub-devices
         return self
 
-    def classify_samples(self, audio_buffer: bytes) -> Dict[str, Any]:
-        """
-        Public method for classifying audio samples
-        This is the main entry point that other parts of Scrypted can call
-        """
-        return self.classify_audio_buffer(audio_buffer)
-
-    async def classify_samples_async(self, audio_buffer: bytes) -> Dict[str, Any]:
-        """
-        Async version of classify_samples
-        """
-        return await self.classify_audio_async(audio_buffer)
-
 
 class YAMNetAudioTf:
-    def __init__(self, threshold=0.01):
-        self.yamnet = YAMNetPlugin()
-
+    def __init__(self, interpreter, threshold=0.01):
+        self.interpreter = interpreter
         self.labels = self.load_map()
         self.threshold = threshold
         self._setup_interpreter()
 
     def _setup_interpreter(self):
-        self.interpreter = self.yamnet.interpreter
         self.tensor_input_details = self.interpreter.get_input_details()
         self.tensor_output_details = self.interpreter.get_output_details()
 
