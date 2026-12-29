@@ -135,7 +135,11 @@ class YAMNetPlugin(
             )
             audio_tf = self.get_audio_tf()
             audio_data = audio_buffer
-            audio_data = np.asarray(audio_data, dtype=np.float32)  # Conversione sicura!
+            if isinstance(audio_data, (bytes, bytearray, memoryview)):
+                # raw little endian float32 samples
+                audio_data = np.frombuffer(audio_data, dtype="<f4")
+            else:
+                audio_data = np.asarray(audio_data, dtype=np.float32)
             self.debug(
                 f"🔍 Debug: audio_data shape = {getattr(audio_data, 'shape', 'N/A')}, dtype = {getattr(audio_data, 'dtype', 'N/A')}"
             )
