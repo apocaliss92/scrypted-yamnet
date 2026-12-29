@@ -45,6 +45,10 @@ predictExecutor = concurrent.futures.ThreadPoolExecutor(1, "YAMNet-Predict")
 prepareExecutor = concurrent.futures.ThreadPoolExecutor(1, "YAMNet-Prepare")
 
 
+SCORE_MODE_SUM = "Sum"
+SCORE_MODE_HIGHEST = "Highest"
+
+
 class YAMNetPlugin(
     scrypted_sdk.ScryptedDeviceBase,
     scrypted_sdk.Settings,
@@ -55,6 +59,7 @@ class YAMNetPlugin(
         super().__init__(nativeId=nativeId)
 
         self.debug_log = bool(self.storage.getItem("debug_log"))
+        self.score_mode = self.storage.getItem("score_mode") or SCORE_MODE_SUM
 
         # Load the TensorFlow Lite model
         if tf_available:
@@ -143,7 +148,12 @@ class YAMNetPlugin(
                 merged = {}
                 for macro_class, conf, bbox in detections:
                     if macro_class in merged:
-                        merged[macro_class]["score"] += float(conf)
+                        if self.score_mode == SCORE_MODE_HIGHEST:
+                            merged[macro_class]["score"] = max(
+                                merged[macro_class]["score"], float(conf)
+                            )
+                        else:
+                            merged[macro_class]["score"] += float(conf)
                         if float(conf) > merged[macro_class]["score_max"]:
                             merged[macro_class]["boundingBox"] = tuple(
                                 float(x) for x in bbox
@@ -280,6 +290,14 @@ class YAMNetPlugin(
                 "key": "debug_log",
                 "immediate": True,
             },
+            {
+                "title": "Score Mode",
+                "description": "How to score a label when several YAMNet classes share it. Sum adds the scores together and can exceed 1. Highest uses the best single score, like Frigate.",
+                "value": self.score_mode,
+                "choices": [SCORE_MODE_SUM, SCORE_MODE_HIGHEST],
+                "key": "score_mode",
+                "immediate": True,
+            },
         ]
 
     async def putSetting(self, key: str, value: SettingValue):
@@ -288,6 +306,8 @@ class YAMNetPlugin(
         # Aggiorna la proprietà debug_log se la chiave è quella giusta
         if key == "debug_log":
             self.debug_log = bool(value)
+        elif key == "score_mode":
+            self.score_mode = value or SCORE_MODE_SUM
         await self.onDeviceEvent(scrypted_sdk.ScryptedInterface.Settings.value, None)
 
     def debug(self, *args, **kwargs):
