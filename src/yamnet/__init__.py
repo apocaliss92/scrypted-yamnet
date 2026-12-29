@@ -19,12 +19,18 @@ from scrypted_sdk.types import (
 
 # Try to import TensorFlow Lite with fallback options
 try:
-    # First try tensorflow-lite-runtime (preferred for deployment)
-    import tflite_runtime.interpreter as tflite
+    try:
+        # LiteRT is the current name of the TensorFlow Lite runtime
+        import ai_edge_litert.interpreter as tflite
+
+        print("✅ Using LiteRT")
+    except ImportError:
+        import tflite_runtime.interpreter as tflite
+
+        print("✅ Using tensorflow-lite-runtime")
 
     tf_available = True
     tf_lite_runtime = True
-    print("✅ Using tensorflow-lite-runtime")
 except ImportError:
     try:
         # Fallback to full tensorflow
