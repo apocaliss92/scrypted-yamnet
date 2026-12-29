@@ -46,7 +46,8 @@
     "interfaces": [
       "DeviceProvider",
       "Settings",
-      "ObjectDetection"
+      "ObjectDetection",
+      "@apocaliss92/scrypted-yamnet"
     ]
   },
   "devDependencies": {
