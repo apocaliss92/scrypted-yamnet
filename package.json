@@ -1,6 +1,6 @@
 {
   "name": "@apocaliss92/scrypted-yamnet",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Scrypted YAMNet Audio Classification",
   "repository": {
     "type": "git",
@@ -37,11 +37,8 @@
     "pluginDependencies": [],
     "runtime": "python",
     "pythonVersion": {
-      "default": "3.9",
+      "default": "3.11",
       "darwin": {
-        "arm64": "3.10"
-      },
-      "win32": {
         "x64": "3.9"
       }
     },
@@ -49,7 +46,8 @@
     "interfaces": [
       "DeviceProvider",
       "Settings",
-      "ObjectDetection"
+      "ObjectDetection",
+      "@apocaliss92/scrypted-yamnet"
     ]
   },
   "devDependencies": {
