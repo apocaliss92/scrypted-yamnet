@@ -150,10 +150,10 @@ class YAMNetPlugin(
                 f"🔍 Debug: audio_data shape = {getattr(audio_data, 'shape', 'N/A')}, dtype = {getattr(audio_data, 'dtype', 'N/A')}"
             )
             try:
-                self.debug(f"🔍 Debug: chiamata YAMNetAudioTf.detect")
+                self.debug(f"🔍 Debug: calling YAMNetAudioTf.detect")
                 detections = audio_tf.detect(audio_data)
                 self.debug(
-                    f"🔍 Debug: YAMNetAudioTf.detect restituisce {len(detections)} detection"
+                    f"🔍 Debug: YAMNetAudioTf.detect returned {len(detections)} detections"
                 )
                 merged = {}
                 for macro_class, conf, bbox in detections:
@@ -181,7 +181,7 @@ class YAMNetPlugin(
                     for d in merged.values()
                 ]
             except Exception as e:
-                print(f"Errore in YAMNetAudioTf.detect: {e}")
+                print(f"Error in YAMNetAudioTf.detect: {e}")
                 traceback.print_exc()
                 objects = []
             audio_duration = len(audio_data) / self.sample_rate
@@ -236,7 +236,7 @@ class YAMNetPlugin(
         return [
             {
                 "title": "Debug Log",
-                "description": "Abilita log dettagliati di debug per la classificazione audio",
+                "description": "Enable detailed debug logs for audio classification.",
                 "type": "boolean",
                 "value": bool(getattr(self, "debug_log", False)),
                 "key": "debug_log",
@@ -255,7 +255,7 @@ class YAMNetPlugin(
     async def putSetting(self, key: str, value: SettingValue):
         """Handle setting changes"""
         self.storage.setItem(key, value)
-        # Aggiorna la proprietà debug_log se la chiave è quella giusta
+        # Update the property that matches the key
         if key == "debug_log":
             self.debug_log = bool(value)
         elif key == "score_mode":
